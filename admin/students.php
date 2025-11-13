@@ -136,7 +136,6 @@ if (isset($_GET['edit'])) {
             <nav class="mt-6">
                 <a href="dashboard.php" class="block py-3 px-6 hover:bg-gray-700">Dashboard</a>
                 <a href="assessments.php" class="block py-3 px-6 hover:bg-gray-700">Manage Assessments</a>
-                <a href="questions.php" class="block py-3 px-6 hover:bg-gray-700">Manage Questions</a>
                 <a href="students.php" class="block py-3 px-6 bg-blue-600">Manage Students</a>
                 <a href="results.php" class="block py-3 px-6 hover:bg-gray-700">Results & Reports</a>
                 <a href="logout.php" class="block py-3 px-6 hover:bg-gray-700 mt-4 text-red-400">Logout</a>

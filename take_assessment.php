@@ -25,7 +25,7 @@ if ($assessment_id > 0) {
     $result = $stmt->get_result();
     $assessment = $result->fetch_assoc();
     $stmt->close();
-    
+
     if (!$assessment) {
         header("Location: student_take_assessment.php");
         exit();
@@ -68,10 +68,10 @@ $maxScore = 0;
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $answers = $_POST['answers'] ?? [];
-    
+
     // Start transaction
     $conn->begin_transaction();
-    
+
     try {
         foreach ($questions as $question) {
             $question_id = $question['id'];
@@ -82,10 +82,10 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $selected_option_id = null;
             $answer_text = null;
             $points_earned = 0;
-            
+
             if ($question_type === 'multiple_choice') {
                 $selected_option_id = isset($answers[$question_id]) ? (int)$answers[$question_id] : 0;
-                
+
                 // Check if the selected option is correct
                 if ($selected_option_id) {
                     $opt_stmt = $conn->prepare("SELECT is_correct FROM options WHERE id = ? AND question_id = ?");
@@ -93,7 +93,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                     $opt_stmt->execute();
                     $opt_result = $opt_stmt->get_result();
                     $option = $opt_result->fetch_assoc();
-                    
+
                     if ($option && $option['is_correct'] == 1) {
                         $is_correct = 1;
                         $points_earned = $points;
@@ -103,7 +103,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 }
             } elseif ($question_type === 'true_false') {
                 $selected_option_id = isset($answers[$question_id]) ? (int)$answers[$question_id] : 0;
-                
+
                 // For true/false, we need to check if the selected option matches the correct one
                 if ($selected_option_id) {
                     $opt_stmt = $conn->prepare("SELECT is_correct FROM options WHERE id = ? AND question_id = ?");
@@ -111,7 +111,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                     $opt_stmt->execute();
                     $opt_result = $opt_stmt->get_result();
                     $option = $opt_result->fetch_assoc();
-                    
+
                     if ($option && $option['is_correct'] == 1) {
                         $is_correct = 1;
                         $points_earned = $points;
@@ -124,26 +124,26 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 // For now, short answer is manually graded later
                 $points_earned = 0; // Will be updated after manual review
             }
-            
+
             // Insert answer record
             $ans_stmt = $conn->prepare("INSERT INTO student_answers (student_id, assessment_id, question_id, selected_option_id, answer_text, is_correct, points_earned) VALUES (?, ?, ?, ?, ?, ?, ?)");
             $ans_stmt->bind_param("iiiiiii", $_SESSION['student_id'], $assessment_id, $question_id, $selected_option_id, $answer_text, $is_correct, $points_earned);
             $ans_stmt->execute();
             $ans_stmt->close();
         }
-        
+
         // Calculate percentage
         $percentage = ($maxScore > 0) ? round(($totalScore / $maxScore) * 100, 2) : 0;
-        
+
         // Insert result record
         $res_stmt = $conn->prepare("INSERT INTO results (student_id, assessment_id, total_score, max_score, percentage) VALUES (?, ?, ?, ?, ?)");
         $res_stmt->bind_param("iiidi", $_SESSION['student_id'], $assessment_id, $totalScore, $maxScore, $percentage);
         $res_stmt->execute();
         $res_stmt->close();
-        
+
         // Commit transaction
         $conn->commit();
-        
+
         $showResults = true;
         $message = "Assessment completed successfully!";
     } catch (Exception $e) {
@@ -178,18 +178,18 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             </div>
         </div>
     </header>
-    
+
     <div class="container mx-auto p-6">
         <?php if ($showResults): ?>
             <!-- Results Display -->
             <div class="bg-white p-6 rounded-lg shadow mb-8">
                 <h2 class="text-2xl font-bold text-gray-800 mb-4">Assessment Completed!</h2>
-                
+
                 <div class="bg-green-100 text-green-800 p-4 rounded mb-6">
                     <p class="font-semibold">Your score: <?php echo $totalScore; ?> / <?php echo $maxScore; ?> points</p>
                     <p class="font-semibold">Percentage: <?php echo $percentage; ?>%</p>
                 </div>
-                
+
                 <a href="student_take_assessment.php" class="bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700">
                     Back to Assessments
                 </a>
@@ -204,9 +204,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                             Time: <?php echo $assessment['duration_minutes']; ?>:00
                         </div>
                     </div>
-                    
+
                     <p class="text-gray-600 mb-6"><?php echo htmlspecialchars($assessment['description']); ?></p>
-                    
+
                     <?php if (!empty($questions)): ?>
                         <div class="space-y-8">
                             <?php foreach ($questions as $index => $question): ?>
@@ -218,18 +218,17 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                                             <?php echo htmlspecialchars($question['question_text']); ?>
                                             <span class="text-gray-500 text-sm font-normal"> (<?php echo $question['points']; ?> point<?php echo $question['points'] > 1 ? 's' : ''; ?>)</span>
                                         </h3>
-                                        
+
                                         <?php if ($question['question_type'] === 'multiple_choice' || $question['question_type'] === 'true_false'): ?>
                                             <div class="space-y-2 ml-5">
                                                 <?php foreach ($question['options'] as $optionIndex => $option): ?>
                                                 <div class="flex items-center">
-                                                    <input type="radio" 
-                                                           id="q<?php echo $question['id']; ?>_opt<?php echo $option['id']; ?>" 
-                                                           name="answers[<?php echo $question['id']; ?>]" 
-                                                           value="<?php echo $option['id']; ?>" 
-                                                           class="mr-2"
-                                                           required>
-                                                    <label for="q<?php echo $question['id']; ?>_opt<?php echo $option['id']; ?>" 
+                                                    <input type="radio"
+                                                           id="q<?php echo $question['id']; ?>_opt<?php echo $option['id']; ?>"
+                                                           name="answers[<?php echo $question['id']; ?>]"
+                                                           value="<?php echo $option['id']; ?>"
+                                                           class="mr-2">
+                                                    <label for="q<?php echo $question['id']; ?>_opt<?php echo $option['id']; ?>"
                                                            class="text-gray-700">
                                                         <?php echo htmlspecialchars($option['option_text']); ?>
                                                     </label>
@@ -238,12 +237,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                                             </div>
                                         <?php elseif ($question['question_type'] === 'short_answer'): ?>
                                             <div class="ml-5">
-                                                <textarea 
-                                                    name="answers[<?php echo $question['id']; ?>]" 
+                                                <textarea
+                                                    name="answers[<?php echo $question['id']; ?>]"
                                                     rows="4"
                                                     class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                                                     placeholder="Type your answer here..."
-                                                    required
                                                 ></textarea>
                                             </div>
                                         <?php endif; ?>
@@ -252,7 +250,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                             </div>
                             <?php endforeach; ?>
                         </div>
-                        
+
                         <div class="mt-8">
                             <button type="submit" class="bg-green-600 text-white py-3 px-6 rounded-lg hover:bg-green-700">
                                 Submit Assessment
@@ -271,17 +269,17 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             </form>
         <?php endif; ?>
     </div>
-    
+
     <script>
         // Timer functionality
         let timeLeft = <?php echo $assessment['duration_minutes']; ?> * 60; // Convert to seconds
         const timerElement = document.getElementById('timer');
-        
+
         function updateTimer() {
             const minutes = Math.floor(timeLeft / 60);
             const seconds = timeLeft % 60;
             timerElement.textContent = `Time: ${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-            
+
             if (timeLeft <= 0) {
                 alert('Time is up! Your assessment will be submitted automatically.');
                 document.getElementById('assessmentForm').submit();
@@ -290,7 +288,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 setTimeout(updateTimer, 1000);
             }
         }
-        
+
         // Start timer if assessment has time limit
         <?php if ($assessment['duration_minutes'] > 0): ?>
         setTimeout(updateTimer, 1000);
